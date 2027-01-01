@@ -435,7 +435,8 @@ render=function(){
 function modCiz(){
   let el=$('modPanel');
   if(!el){el=document.createElement('div');el.id='modPanel';el.className='yonetici';$('oyPanel').before(el)}
-  if(durum.rol!=='admin'||!durum.ek){el.innerHTML='';return}
+  if(durum.rol!=='admin'){el.innerHTML='';return}
+  if(!durum.ek){el.innerHTML='<b>🛡️ Moderatörler</b><small>Sunucu moderatör verisi göndermiyor. Apps Script\'te Moderator.gs ekli mi, eski işlevin adı eskiDoPost mu ve Yeni sürüm dağıtıldı mı kontrol edin.</small>';return}
   const secili=$('modSec')?$('modSec').value:'',modlar=durum.ek.modlar;
   const mevcut=players.filter(p=>modlar.includes(p.id));
   el.innerHTML=`<b>🛡️ Moderatörler</b>

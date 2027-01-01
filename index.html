@@ -186,7 +186,7 @@ const forms={7:[[6,50],[18,28],[18,72],[31,20],[29,50],[31,80],[43,50]],8:[[6,50
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const narrow=matchMedia('(max-width:760px)');
-const sum=t=>t.reduce((s,p)=>s+(p.guc||p.rating),0);
+const sum=t=>t.reduce((s,p)=>s+p.rating,0);
 const avg=t=>t.length?sum(t)/t.length:0;
 const gelenler=()=>players.filter(p=>p.attending).sort((a,b)=>a.order-b.order);
 
@@ -197,7 +197,7 @@ function gonder(tip,veri){
   fetch(API_URL,{method:'POST',body:JSON.stringify({tip,veri:veri||null,kimlik,fv:fotoSurum})})
     .then(r=>r.json())
     .then(s=>{if(s.sunucuHatasi)throw new Error(s.sunucuHatasi);uygula(s)})
-    .catch(e=>alert('Bağlantı hatası: '+e.message));
+    .catch(e=>alert('İşlem yapılamadı: '+e.message));
 }
 function kimligiSakla(k){
   kimlik=k;
@@ -210,6 +210,7 @@ function uygula(s){
   if(s.version<surum||json===sonVeri)return;
   surum=s.version;sonVeri=json;durum=s;players=s.players;format=s.format;
   // Oyuncu ekranında bireysel puan yok: herkes takım ortalamasıyla temsil edilir
+  if(s.rol==='admin')players.forEach(p=>{p.puan=p.rating;p.rating=p.guc||p.rating});
   if(s.rol!=='admin')players.forEach(p=>p.rating=s.teams.a.includes(p.id)?s.ort.a:s.teams.b.includes(p.id)?s.ort.b:70);
   render();
 }
@@ -258,13 +259,13 @@ function girisCiz(){
 function oyCiz(){
   const {rol,benId,oylama:o}=durum,el=$('oyPanel');
   // Seçimler yenilemede silinmesin diye panel yalnızca gerektiğinde çizilir
-  const imza=JSON.stringify([rol,benId,o.acik,o.no,o.benim,o.adaylar,o.kullanan,players.map(p=>p.id)]);
+  const imza=JSON.stringify([rol,benId,!!(durum.gun&&durum.gun.acik),o.acik,o.no,o.benim,o.adaylar,o.kullanan,players.map(p=>p.id)]);
   if(imza===oyImza)return;
   oyImza=imza;
   let ic;
   if(rol==='admin')ic=o.acik
     ?`<b>🗳️ Oylama açık: ${o.kullanan} / ${o.adaylar.length} oy</b><button onclick="oylamaBitir()">Oylamayı kapat</button>`
-    :'<button class="primary" onclick="oylamaBasla()">🗳️ Oylamayı başlat</button>';
+    :durum.gun&&durum.gun.acik?'Puan oylaması, maç günü kilitlendikten sonra başlatılabilir.':'<button class="primary" onclick="oylamaBasla()">🗳️ Puan oylamasını başlat</button>';
   else if(!o.acik)ic='Oylama kapalı.';
   else if(rol!=='oyuncu')ic='🗳️ Oylama açık. Oy vermek için giriş yap.';
   else if(!o.adaylar.includes(benId))ic='Oylamaya yalnızca maça katılanlar girebilir.';
@@ -301,8 +302,8 @@ function render(){
   $('count').textContent=`${act.length} / ${format*2}`;
   $('btn7').classList.toggle('on',format===7);$('btn8').classList.toggle('on',format===8);
   $('playerList').innerHTML=players.map(p=>`<div class="p ${p.attending?'in':''}">
-    <label><input type="checkbox" ${p.attending?'checked':''} ${tarih&&(admin||p.id===benId)?'':'disabled'} onchange="toggle(${p.id})"><span>${esc(p.name)}<small>${p.pos}${admin?' · PIN '+esc(p.pin)+' · Güç '+p.guc+' · Kondisyon %'+p.kond:''}</small></span></label>
-    ${admin?`<div><button onclick="rate(${p.id},-1)">-</button><span class="val">${p.rating}</span><button onclick="rate(${p.id},1)">+</button> <button onclick="oyuncuSil(${p.id})" aria-label="Sil">✕</button></div>`:''}</div>`).join('');
+    <label><input type="checkbox" ${p.attending?'checked':''} ${tarih&&!(durum.gun&&durum.gun.acik)&&(admin||p.id===benId)?'':'disabled'} onchange="toggle(${p.id})"><span>${esc(p.name)}<small>${p.pos}${admin?' · PIN '+esc(p.pin)+' · Güç '+p.guc+' · Kondisyon %'+p.kond:''}</small></span></label>
+    ${admin?`<div><button onclick="rate(${p.id},-1)">-</button><span class="val">${p.puan}</span><button onclick="rate(${p.id},1)">+</button> <button onclick="oyuncuSil(${p.id})" aria-label="Sil">✕</button></div>`:''}</div>`).join('');
   // Saha değişmediyse süren maç bozulmaz
   const yeni=JSON.stringify([rol,format,[A,B,bench].map(t=>t.map(p=>[p.id,p.rating,p.guc]))]);
   if(yeni!==sahaImza){sahaImza=yeni;drawPitch();resetMatch()}
@@ -583,6 +584,7 @@ function macMetni(){
   const g=durum.gun;
   if(g&&g.acik)return '🗳️ Maç günü oylamada'+(g.lider?'. Önde: '+gunYaz(g.lider)+' ('+g.sayilar[g.lider]+' oy)':'. Henüz oy yok.');
   const t=g&&g.lider||durum.tarih;
+  if(t&&new Date(t)<new Date())return '✅ Son maç: '+gunYaz(t);
   return t?(g&&g.kilit?'🔒 ':'📅 ')+'Maç günü: '+gunYaz(t):'📅 Maç günü henüz belirlenmedi.';
 }
 const eskiTarihYazi=tarihYazi;
@@ -606,6 +608,8 @@ function gunCiz(){
   const imza=JSON.stringify([g,rol,yetkili]);
   if(imza===gunImza)return;
   gunImza=imza;
+  const isaretli=[...gunPanel.querySelectorAll('[data-gun]')].map(i=>[i.dataset.gun,i.checked,i.defaultChecked]).filter(x=>x[1]!==x[2]);
+  const yazili=[...gunPanel.querySelectorAll('[type=datetime-local]')].map(i=>i.value);
   let ic='<b>📅 Maç günü oylaması</b>';
   if(g){
     ic+=g.gunler.map(t=>`<div class="gun">${g.acik&&rol==='oyuncu'?`<input type="checkbox" data-gun="${t}" ${g.benim.includes(t)?'checked':''}>`:''}<span>${gunYaz(t)}${t===g.kilit?' 🔒':t===g.lider?' 🏆':''}</span><b>${g.sayilar[t]} oy</b><small>${((g.kimler||{})[t]||[]).map(esc).join(', ')}</small>${yetkili&&t!==g.kilit?`<button onclick="kilitle('${t}')">Kilitle</button>`:''}</div>`).join('');
@@ -615,6 +619,8 @@ function gunCiz(){
   if(yetkili)ic+='<small>Farklı bir saati doğrudan kilitle:</small><input type="datetime-local" id="ozelGun" aria-label="Kilitlenecek tarih"><button onclick="kilitle($(\'ozelGun\').value)">Bu saati kilitle</button>';
   if(yetkili&&!(g&&g.acik))ic+='<small>Yeni oylama için tarih ve saatleri gir:</small>'+'<input type="datetime-local" class="yeniGun" aria-label="Maç tarihi ve saati">'.repeat(4)+'<button class="primary" onclick="gunAc()">Oylamaya aç</button>';
   gunPanel.innerHTML=ic;
+  isaretli.forEach(([t,v])=>{const i=gunPanel.querySelector(`[data-gun="${t}"]`);if(i)i.checked=v});
+  gunPanel.querySelectorAll('[type=datetime-local]').forEach((i,n)=>i.value=yazili[n]||'');
 }
 function kilitle(gun){
   if(!gun)return alert('Önce tarih ve saat seç.');
@@ -679,6 +685,10 @@ render=function(){
     if(fotolar[id])satir.querySelector('label span').before(resim(id));
     if(b&&(b.boy||b.kilo))satir.querySelector('small').append(` · ${b.boy||'-'} cm / ${b.kilo||'-'} kg`);
   });
+  const acik=!!(durum.gun&&durum.gun.acik);
+  document.querySelectorAll('[onclick^="toggleAll"]').forEach(b=>b.disabled=acik);
+  $('count').title=acik?'Oylama sürerken kadro oylara göre belirlenir':'';
+  if(acik)$('count').textContent+=' (oylara göre)';
   sahaSusle();
 };
 function sahaSusle(){

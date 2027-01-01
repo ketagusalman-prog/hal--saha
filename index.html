@@ -179,6 +179,7 @@ let players=names.map((n,i)=>({id:i+1,name:n,pos:pos0[i],rating:rat0[i],attendin
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)players=s}catch(e){}
 const baslangic=players;
 let format=7,A=[],B=[],bench=[],match,timer=null,nodes=new Map();
+let fotolar={},fotoSurum=null;
 let surum=-1,sonVeri='',kimlik=null,durum=null,sahaImza='',oyImza='',girisImza='';
 try{kimlik=JSON.parse(localStorage.getItem('halisaha_kimlik'))}catch(e){}
 const forms={7:[[6,50],[18,28],[18,72],[31,20],[29,50],[31,80],[43,50]],8:[[6,50],[17,20],[17,50],[17,80],[31,30],[31,70],[43,32],[43,68]]};
@@ -193,7 +194,7 @@ const gelenler=()=>players.filter(p=>p.attending).sort((a,b)=>a.order-b.order);
 function gonder(tip,veri){
   if(!API_URL){$('giris').textContent='Dosyadaki API_URL satırına Apps Script bağlantınızı (.../exec) yazın.';$('count').textContent='-';return}
   // Düz metin gövde: tarayıcı ön kontrol (CORS preflight) isteği göndermez
-  fetch(API_URL,{method:'POST',body:JSON.stringify({tip,veri:veri||null,kimlik})})
+  fetch(API_URL,{method:'POST',body:JSON.stringify({tip,veri:veri||null,kimlik,fv:fotoSurum})})
     .then(r=>r.json())
     .then(s=>{if(s.sunucuHatasi)throw new Error(s.sunucuHatasi);uygula(s)})
     .catch(e=>alert('Bağlantı hatası: '+e.message));
@@ -203,6 +204,7 @@ function kimligiSakla(k){
   try{localStorage.setItem('halisaha_kimlik',JSON.stringify(k))}catch(e){}
 }
 function uygula(s){
+  if(s.fotolar){fotolar=s.fotolar;fotoSurum=s.fotoSurum;sahaImza=''}
   if(s.hata&&kimlik){kimligiSakla(null);alert(s.hata)}
   const json=JSON.stringify(s);
   if(s.version<surum||json===sonVeri)return;
@@ -561,6 +563,133 @@ render=function(){
   menu.querySelector('[data-ad="yonetim"]').hidden=rol!=='admin';
   if(rol!==sonRol){sonRol=rol;if(rol)sekme(rol==='admin'?'yonetim':'kartim')}
 };
+</script>
+<style>
+#gunPanel,#profil{display:flex;flex-direction:column;gap:8px}
+#profil:empty{display:none}
+#profil{margin-top:10px}
+.gun{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:10px}
+.gun span{flex:1}.gun input{width:20px;height:20px;accent-color:var(--accent)}
+.fk img.foto{object-fit:cover}
+.shirt img,.p img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.p img{width:32px;height:32px}
+.macRozet{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:4;background:#0f172ae0;border-radius:8px;padding:4px 10px;font-size:.75rem;font-weight:700;white-space:nowrap}
+</style>
+<script>
+// ---- Boy/kilo, fotoğraf ve maç günü oylaması ----
+const gunYaz=t=>new Date(t).toLocaleString('tr-TR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+function macMetni(){
+  if(!durum)return '';
+  const g=durum.gun;
+  if(g&&g.acik)return '🗳️ Maç günü oylamada'+(g.lider?'. Önde: '+gunYaz(g.lider)+' ('+g.sayilar[g.lider]+' oy)':'. Henüz oy yok.');
+  const t=g&&g.lider||durum.tarih;
+  return t?'📅 Maç günü: '+gunYaz(t):'📅 Maç günü henüz belirlenmedi.';
+}
+const eskiTarihYazi=tarihYazi;
+tarihYazi=()=>durum&&durum.gun&&!durum.gun.acik&&durum.gun.lider?gunYaz(durum.gun.lider):eskiTarihYazi();
+
+const eskiGirisCiz=girisCiz;
+girisCiz=function(){
+  eskiGirisCiz();
+  const kart=document.querySelector('.girisKart');
+  if(!kart)return;
+  let el=$('girisMac');
+  if(!el){el=document.createElement('b');el.id='girisMac';kart.querySelector('h2').after(el)}
+  el.textContent=macMetni();
+};
+
+const gunPanel=document.createElement('div');gunPanel.id='gunPanel';gunPanel.className='bolum';
+$('oyPanel').before(gunPanel);
+let gunImza='';
+function gunCiz(){
+  const g=durum.gun,rol=durum.rol,yetkili=rol==='admin'||!!(durum.ek&&durum.ek.mod);
+  const imza=JSON.stringify([g,rol,yetkili,durum.tarih]);
+  if(imza===gunImza)return;
+  gunImza=imza;
+  let ic='<b>📅 Maç günü oylaması</b>';
+  if(g){
+    ic+=g.gunler.map(t=>`<label class="gun">${g.acik&&rol==='oyuncu'?`<input type="checkbox" data-gun="${t}" ${g.benim.includes(t)?'checked':''}>`:''}<span>${gunYaz(t)}${t===g.lider?' 🏆':''}</span><b>${g.sayilar[t]} oy</b></label>`).join('');
+    if(g.acik&&rol==='oyuncu')ic+='<small>Uygun olduğun bütün günleri işaretle.</small><button class="primary" onclick="gunOyVer()">Oyumu kaydet</button>';
+    if(g.acik&&yetkili)ic+='<button onclick="gonder(\'gunKapat\')">Oylamayı bitir</button>';
+    if(!g.acik&&rol==='admin'&&g.lider)ic+='<button class="primary" onclick="resmiYap()">Kazananı resmi maç tarihi yap</button>';
+    if(yetkili)ic+='<button onclick="if(confirm(\'Bu oylama silinsin mi?\'))gonder(\'gunSil\')">Oylamayı sil</button>';
+  }else ic+='<small>Şu an gün oylaması yok.</small>';
+  if(yetkili&&!(g&&g.acik))ic+='<small>Yeni oylama için tarih ve saatleri gir:</small>'+'<input type="datetime-local" class="yeniGun" aria-label="Maç tarihi ve saati">'.repeat(4)+'<button class="primary" onclick="gunAc()">Oylamaya aç</button>';
+  gunPanel.innerHTML=ic;
+}
+function gunAc(){
+  const gunler=[...document.querySelectorAll('.yeniGun')].map(i=>i.value).filter(Boolean);
+  if(!gunler.length)return alert('En az bir tarih ve saat gir.');
+  gonder('gunAc',{gunler});
+}
+function gunOyVer(){gonder('gunOy',{gunler:[...document.querySelectorAll('[data-gun]:checked')].map(i=>i.dataset.gun)})}
+function resmiYap(){if(confirm('Katılım işaretleri ve puan oylaması sıfırlanabilir. Devam edilsin mi?'))gonder('tarih',{tarih:durum.gun.lider})}
+
+const profil=document.createElement('div');profil.id='profil';
+$('benimKart').after(profil);
+let profilImza='',yeniFoto;
+function profilCiz(){
+  const ben=durum.rol==='oyuncu'&&durum.benId;
+  const o=(durum.olcu||{})[ben]||{},imza=JSON.stringify([ben,o,fotoSurum]);
+  if(imza===profilImza)return;
+  profilImza=imza;yeniFoto=undefined;
+  profil.innerHTML=!ben?'':`<div class="bolum"><b>Kartımı düzenle</b>
+    <label class="gun"><span>Boy (cm)</span><input id="boy" type="number" min="100" max="230" value="${o.boy||''}" style="width:100px;height:44px"></label>
+    <label class="gun"><span>Kilo (kg)</span><input id="kilo" type="number" min="30" max="200" value="${o.kilo||''}" style="width:100px;height:44px"></label>
+    <label>Fotoğraf seç <input type="file" accept="image/*" onchange="fotoSec(this)"></label>
+    <small id="fotoDurum"></small>
+    <button class="primary" onclick="profilKaydet()">Kartımı kaydet</button>
+    ${fotolar[ben]?'<button onclick="gonder(\'profil\',{boy:+$(\'boy\').value,kilo:+$(\'kilo\').value,foto:\'\'})">Fotoğrafı kaldır</button>':''}</div>`;
+}
+// Fotoğraf telefonda kare kırpılıp küçültülür
+function fotoSec(girdi){
+  const dosya=girdi.files[0];if(!dosya)return;
+  const img=new Image(),adres=URL.createObjectURL(dosya);
+  img.onload=()=>{
+    const c=document.createElement('canvas'),k=Math.min(img.width,img.height);
+    let boyut=200,kalite=.8,veri;
+    do{
+      c.width=c.height=boyut;
+      c.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,boyut,boyut);
+      veri=c.toDataURL('image/jpeg',kalite);
+      boyut-=20;kalite-=.05;
+    }while(veri.length>=9000&&boyut>=80);
+    yeniFoto=veri;URL.revokeObjectURL(adres);
+    $('fotoDurum').textContent='Fotoğraf hazır. "Kartımı kaydet"e bas.';
+  };
+  img.onerror=()=>alert('Bu dosya açılamadı. JPG veya PNG seç.');
+  img.src=adres;
+}
+function profilKaydet(){gonder('profil',{boy:+$('boy').value,kilo:+$('kilo').value,foto:yeniFoto})}
+
+const resim=id=>{const i=new Image();i.src=fotolar[id];i.alt='';return i};
+const profilliRender=render;
+render=function(){
+  profilliRender();
+  $('macYazi').textContent=macMetni();
+  gunCiz();profilCiz();
+  const ben=durum.benId,o=(durum.olcu||{})[ben],kart=document.querySelector('#benimKart .fk');
+  if(kart){
+    if(fotolar[ben]){const i=resim(ben);i.className='foto';kart.querySelector('.foto').replaceWith(i)}
+    if(o&&(o.boy||o.kilo))kart.querySelector('.ad').insertAdjacentHTML('afterend',`<div style="text-align:center;font-weight:700;margin-bottom:8px">${o.boy||'-'} cm, ${o.kilo||'-'} kg</div>`);
+  }
+  document.querySelectorAll('#playerList .p').forEach((satir,i)=>{
+    const id=players[i].id,b=(durum.olcu||{})[id];
+    if(fotolar[id])satir.querySelector('label span').before(resim(id));
+    if(b&&(b.boy||b.kilo))satir.querySelector('small').append(` · ${b.boy||'-'} cm / ${b.kilo||'-'} kg`);
+  });
+  sahaSusle();
+};
+function sahaSusle(){
+  nodes.forEach((n,id)=>{if(fotolar[id])n.el.querySelector('.shirt').replaceChildren(resim(id))});
+  let r=document.querySelector('.macRozet');
+  if(!r){r=document.createElement('div');r.className='macRozet';$('pitch').appendChild(r)}
+  const g=durum.gun,t=g&&g.lider||durum.tarih;
+  r.hidden=!t;r.textContent=t?(g&&g.acik?'Önde: ':'Maç: ')+gunYaz(t):'';
+}
+narrow.addEventListener('change',()=>{if(durum)sahaSusle()});
+girisCiz();
+if(durum)render();
 </script>
 </body>
 </html>

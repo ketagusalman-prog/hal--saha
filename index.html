@@ -30,7 +30,7 @@ input,select{background:var(--bg);color:var(--text);border:1px solid #475569;pad
 .p input{width:20px;height:20px;accent-color:var(--accent)}
 .p small{display:block;color:var(--muted);font-weight:400}
 .p button{padding:3px 8px}
-.val{display:inline-block;width:22px;text-align:center;color:#fde047;font-weight:700}
+.val{display:inline-block;width:30px;text-align:center;color:#fde047;font-weight:700}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .team{border-radius:10px;padding:9px 12px;font-weight:700;border:1px solid var(--a);background:rgba(59,130,246,.18)}
 .team.red{border-color:var(--b);background:rgba(239,68,68,.18)}
@@ -63,6 +63,10 @@ body:not(.admin) .yonetici{display:none!important}
 .oy{border-color:var(--bench);display:flex;flex-direction:column;gap:8px}
 .oy label{display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
 .kutu{flex:1 1 260px;display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--light);border-radius:10px;padding:12px}
+#benimKart:not(:empty){max-width:300px;margin:0 auto 14px;padding:16px;border-radius:18px;text-align:center;color:#3b2a06;background:linear-gradient(160deg,#fde68a,#d9a520);border:3px solid #fff3c4}
+#benimKart .genel{font-size:3.2rem;font-weight:900;line-height:1}
+#benimKart .ozler{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:10px;border-top:2px solid #3b2a0655;padding-top:10px;text-align:left}
+#benimKart .ozler span{display:flex;justify-content:space-between}
 </style>
 </head>
 <body>
@@ -76,6 +80,7 @@ body:not(.admin) .yonetici{display:none!important}
   </div>
 </header>
 <div id="giris" class="row">Yükleniyor…</div>
+<div id="benimKart"></div>
 <div id="mac" class="oy">
   <b id="macYazi">📅 Maç tarihi yükleniyor…</b>
   <div class="row yonetici"><input id="macTarihi" type="datetime-local"><button class="primary" onclick="tarihKaydet()">Tarihi kaydet</button></div>
@@ -88,7 +93,7 @@ body:not(.admin) .yonetici{display:none!important}
     <div class="add yonetici">
       <input id="newName" placeholder="Oyuncu adı" onkeydown="if(event.key==='Enter')addPlayer()">
       <select id="newPos"><option>KL</option><option>DEF</option><option selected>ORT</option><option>FOR</option></select>
-      <input id="newRating" type="number" min="1" max="10" value="7">
+      <input id="newRating" type="number" min="1" max="100" value="70">
       <button class="primary" onclick="addPlayer()">Ekle</button>
     </div>
     <div class="row yonetici"><button onclick="toggleAll(true)">Herkes geliyor</button><button onclick="toggleAll(false)">Temizle</button></div>
@@ -133,7 +138,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbzt7-J68U2ArOmvIUuJ3G1s0F
 const KEY='halisaha_canli_kadro_v1', LEN=60;
 const names=['Ahmet','Burak','Caner','Deniz','Emre','Furkan','Gökhan','Hakan','İlker','Kaan','Mert','Ozan','Selim','Tolga','Uğur','Yasin'];
 const pos0=['KL','KL','DEF','DEF','DEF','DEF','ORT','ORT','ORT','ORT','ORT','ORT','FOR','FOR','FOR','ORT'];
-const rat0=[8,7,8,7,6,7,9,8,7,6,8,5,9,8,6,7];
+const rat0=[80,70,80,70,60,70,90,80,70,60,80,50,90,80,60,70];
 let players=names.map((n,i)=>({id:i+1,name:n,pos:pos0[i],rating:rat0[i],attending:i<14,order:i+1}));
 // Bu cihazdaki eski liste, ortak listenin başlangıcı olur
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)players=s}catch(e){}
@@ -168,7 +173,7 @@ function uygula(s){
   if(s.version<surum||json===sonVeri)return;
   surum=s.version;sonVeri=json;durum=s;players=s.players;format=s.format;
   // Oyuncu ekranında bireysel puan yok: herkes takım ortalamasıyla temsil edilir
-  if(s.rol!=='admin')players.forEach(p=>p.rating=s.teams.a.includes(p.id)?s.ort.a:s.teams.b.includes(p.id)?s.ort.b:7);
+  if(s.rol!=='admin')players.forEach(p=>p.rating=s.teams.a.includes(p.id)?s.ort.a:s.teams.b.includes(p.id)?s.ort.b:70);
   render();
 }
 function tarihYazi(){return durum&&durum.tarih?new Date(durum.tarih).toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'}):''}
@@ -230,8 +235,7 @@ function oyCiz(){
   else if(rol!=='oyuncu')ic='🗳️ Oylama açık. Oy vermek için giriş yap.';
   else if(!o.adaylar.includes(benId))ic='Oylamaya yalnızca maça katılanlar girebilir.';
   else ic=`<b>🗳️ Katılan oyuncuları puanla</b>
-    ${players.filter(p=>p.id!==benId&&o.adaylar.includes(p.id)).map(p=>`<label>${esc(p.name)}<select data-oy="${p.id}"><option value="">-</option>${
-      [1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${o.benim&&o.benim[p.id]===n?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}
+    ${players.filter(p=>p.id!==benId&&o.adaylar.includes(p.id)).map(p=>`<label>${esc(p.name)}<input type="number" min="1" max="100" placeholder="1-100" style="width:84px" data-oy="${p.id}" value="${o.benim&&o.benim[p.id]||''}"></label>`).join('')}
     <button class="primary" onclick="oyVer()">${o.benim?'Oyumu güncelle':'Oyumu gönder'}</button>
     ${o.benim?'<small>✅ Oyun kaydedildi. Kapanana kadar düzeltebilirsin.</small>':''}`;
   el.innerHTML=`<div class="oy">${ic}</div>`;
@@ -284,7 +288,7 @@ function step(m){
   if(Math.random()<.42*Math.pow(avg(atk)/avg(def),1.5)){
     const shooter=weighted(atk,p=>w[p.pos]*p.rating*p.rating);
     const gk=def.find(p=>p.pos==='KL');
-    const chance=Math.min(.7,Math.max(.08,.32+(shooter.rating-(gk?gk.rating:3))*.04));
+    const chance=Math.min(.7,Math.max(.08,.32+(shooter.rating-(gk?gk.rating:30))*.004));
     m.holder=shooter;m.shots[s]++;
     const r=Math.random();
     if(r<chance){
@@ -371,7 +375,7 @@ input,select{min-height:44px;font-size:16px}
 .add{grid-template-columns:1fr 1fr}
 .players{max-height:none;overflow:visible}
 .p{flex-wrap:wrap;gap:8px;padding:10px}
-body:not([data-sekme="kadro"]) :is(.list,#giris,#mac),body:not([data-sekme="saha"]) .field,body:not([data-sekme="sim"]) .sim{display:none!important}
+body:not([data-sekme="kadro"]) :is(.list,#giris,#mac,#benimKart),body:not([data-sekme="saha"]) .field,body:not([data-sekme="sim"]) .sim{display:none!important}
 #altMenu{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--light);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #altMenu button{background:none;color:var(--muted);min-height:54px}
 #altMenu button.on{background:var(--accent);color:#052e16}
@@ -394,18 +398,32 @@ function kartCiz(){
   const kaydedildi=kartImza&&!admin&&d;
   kartImza=imza;
   const satir=([k,ad])=>admin
-    ?`<div class="oz"><span>${ad}</span><meter min="0" max="10" value="${d?d[k]:0}"></meter><b>${d?d[k].toFixed(1):'-'}</b></div>`
-    :`<label class="oz"><span>${ad}</span><input type="range" min="1" max="10" value="${d?d[k]:5}" data-oz="${k}" oninput="this.nextElementSibling.textContent=this.value"><b>${d?d[k]:5}</b></label>`;
+    ?`<div class="oz"><span>${ad}</span><meter min="0" max="100" value="${d?d[k]:0}"></meter><b>${d?Math.round(d[k]):'-'}</b></div>`
+    :`<label class="oz"><span>${ad}</span><input type="range" min="1" max="100" value="${d?d[k]:50}" data-oz="${k}" oninput="this.nextElementSibling.textContent=this.value"><b>${d?d[k]:50}</b></label>`;
   $('kartIc').innerHTML=`<div class="title"><span>${esc(p.name)} (${p.pos})</span><button onclick="$('kart').close()" aria-label="Kapat">✕</button></div>
     ${e.alanlar.map(satir).join('')}
     ${admin?`<small>${n?n+' moderatörün ortalaması':'Henüz moderatör girişi yok'}</small>
       <button onclick="gonder('modAta',{id:${p.id},value:${!isMod}})">${isMod?'Moderatörlüğü kaldır':'Moderatör yap'}</button>`
-    :`<button class="primary" onclick="ozellikKaydet()">Özellikleri kaydet</button><small>${kaydedildi?'✅ Kaydedildi':d?'Daha önce girdiğin değerler':'Henüz giriş yapmadın'}</small>`}`;
+    :`<button class="primary" id="kaydetBtn" onclick="ozellikKaydet()">Özellikleri kaydet</button><small id="kartDurum">${kaydedildi?'✅ Kaydedildi':d?'Daha önce girdiğin değerler':'Henüz giriş yapmadın'}</small>`}`;
 }
-function ozellikKaydet(){
-  const degerler={};
+async function ozellikKaydet(){
+  const id=kartId,degerler={};
   document.querySelectorAll('[data-oz]').forEach(i=>degerler[i.dataset.oz]=+i.value);
-  gonder('ozellik',{id:kartId,degerler});
+  const yaz=(mesaj,mesgul)=>{
+    const d=$('kartDurum'),b=$('kaydetBtn');
+    if(d&&kartId===id)d.textContent=mesaj;
+    if(b){b.disabled=mesgul;b.textContent=mesgul?'Kaydediliyor…':'Özellikleri kaydet'}
+  };
+  yaz('Sunucuya gönderiliyor, birkaç saniye sürebilir.',true);
+  try{
+    const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({tip:'ozellik',veri:{id,degerler},kimlik})});
+    const s=await r.json();
+    if(s.sunucuHatasi)throw new Error(s.sunucuHatasi);
+    uygula(s);
+    const k=s.ek&&s.ek.benim&&s.ek.benim[id];
+    const tamam=k&&Object.keys(degerler).every(a=>k[a]===degerler[a]);
+    yaz(tamam?'✅ Kaydedildi':'❌ Kaydedilmedi: '+(s.hata||(s.ek&&s.ek.mod?'sunucu değerleri yazmadı':'bu hesap moderatör olarak görünmüyor')),false);
+  }catch(e){yaz('❌ Kaydedilmedi: '+e.message,false)}
 }
 function ozellikAktar(){if(confirm('Özellik ortalamaları oyuncuların genel puanının yerine yazılsın mı?'))gonder('ozellikAktar')}
 
@@ -452,6 +470,16 @@ function modEkle(){
   if(!id)return alert('Önce bir oyuncu seç.');
   gonder('modAta',{id,value:true});
 }
+function benimKartCiz(){
+  const el=$('benimKart'),k=durum.ek&&durum.ek.kart,ben=players.find(p=>p.id===durum.benId);
+  if(!k||!ben){el.innerHTML='';return}
+  const al=durum.ek.alanlar,genel=k.say?Math.round(al.reduce((t,[a])=>t+k.ort[a],0)/al.length):'-';
+  el.innerHTML=`<div class="genel">${genel}</div><b>${esc(ben.name)} (${ben.pos})</b>
+    <div class="ozler">${al.map(([a,ad])=>`<span>${ad}<b>${k.say?Math.round(k.ort[a]):'-'}</b></span>`).join('')}</div>
+    <small>${k.say?k.say+' moderatörün ortalaması':'Henüz değerlendirilmedin'}</small>`;
+}
+const kartliRender=render;
+render=function(){kartliRender();benimKartCiz()};
 const oncekiRender=render;
 render=function(){oncekiRender();modCiz()};
 

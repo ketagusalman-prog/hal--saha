@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Halı Saha Kadro ve Maç Simülasyonu</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--light:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#22c55e;--a:#3b82f6;--b:#ef4444;--bench:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);padding:12px}
+header,.container{max-width:1500px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--light);border-radius:14px;padding:14px;margin-bottom:14px}
+h1{font-size:1.15rem}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.container{display:grid;gap:14px;grid-template-columns:310px minmax(0,1fr) 320px;grid-template-areas:"list pitch sim";align-items:start}
+.list{grid-area:list}.field{grid-area:pitch}.sim{grid-area:sim}
+@media(max-width:1150px){.container{grid-template-columns:310px minmax(0,1fr);grid-template-areas:"list pitch" "list sim"}}
+@media(max-width:760px){.container{grid-template-columns:minmax(0,1fr);grid-template-areas:"pitch" "sim" "list"}}
+.panel{background:var(--card);border:1px solid var(--light);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px}
+button,select,input{border:none;border-radius:8px;font-size:.88rem}
+button{background:var(--light);color:#fff;padding:8px 12px;font-weight:600;cursor:pointer}
+button.primary,button.on{background:var(--accent);color:#052e16}
+input,select{background:var(--bg);color:var(--text);border:1px solid #475569;padding:8px;min-width:0}
+.title{display:flex;justify-content:space-between;font-weight:700}
+.add{display:grid;grid-template-columns:1fr 72px 56px auto;gap:5px}
+.players{display:flex;flex-direction:column;gap:6px;max-height:560px;overflow-y:auto}
+.p{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--light);border-radius:10px;padding:7px 9px}
+.p.in{border-color:var(--accent)}
+.p label{display:flex;gap:9px;align-items:center;font-weight:600;font-size:.9rem}
+.p input{width:20px;height:20px;accent-color:var(--accent)}
+.p small{display:block;color:var(--muted);font-weight:400}
+.p button{padding:3px 8px}
+.val{display:inline-block;width:22px;text-align:center;color:#fde047;font-weight:700}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{border-radius:10px;padding:9px 12px;font-weight:700;border:1px solid var(--a);background:rgba(59,130,246,.18)}
+.team.red{border-color:var(--b);background:rgba(239,68,68,.18)}
+.team small{display:block;font-weight:400;color:#cbd5e1}
+.pitch{position:relative;aspect-ratio:16/10;border:3px solid #ffffffbf;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(90deg,#15803d 0 10%,#16a34a 10% 20%)}
+.line,.circle,.box{position:absolute;border:1px solid #ffffffb3}
+.line{left:50%;top:0;bottom:0}
+.circle{left:50%;top:50%;width:18%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.box{top:27%;height:46%;width:13%}.box.l{left:-1px}.box.r{right:-1px}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:left .45s,top .45s;z-index:2}
+.shirt{width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;background:var(--a)}
+.shirt.red{background:var(--b)}.shirt.gk{border-color:#fde047}
+.node.has .shirt{box-shadow:0 0 0 4px #fde047}
+.name{background:#0f172ae0;border-radius:4px;padding:1px 4px;font-size:.65rem;font-weight:600;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ball{position:absolute;transform:translate(-50%,-50%);font-size:18px;transition:left .35s,top .35s;z-index:3}
+.flash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:2.6rem;font-weight:900;background:#0008;z-index:5}
+@media(max-width:760px){.pitch{aspect-ratio:3/4;background:repeating-linear-gradient(0deg,#15803d 0 10%,#16a34a 10% 20%)}.line{left:0;right:0;top:50%;bottom:auto}.circle{width:28%}.box{left:27%;width:46%;height:11%}.box.l{top:-1px;left:27%}.box.r{top:auto;bottom:-1px;right:auto}}
+.bench{border:1px dashed var(--bench);border-radius:10px;padding:10px;font-size:.82rem}
+.score{text-align:center;font-size:2.4rem;font-weight:900}
+.clock{text-align:center;color:var(--muted)}
+.bar{display:flex;height:9px;border-radius:9px;overflow:hidden;background:var(--light)}
+.stats{display:grid;grid-template-columns:40px 1fr 40px;text-align:center;font-size:.82rem;row-gap:4px}
+.log{max-height:260px;overflow-y:auto;font-size:.82rem;display:flex;flex-direction:column;gap:5px}
+.log div{background:var(--bg);border-radius:7px;padding:6px 8px}
+.log .goal{border-left:4px solid var(--accent);font-weight:700}
+.odds{font-size:.82rem;color:#cbd5e1}
+body:not(.admin) .yonetici{display:none!important}
+#giris,.oy{background:var(--card);border:1px solid var(--light);border-radius:14px;padding:12px}
+#giris,#mac{max-width:1500px;margin:0 auto 14px}
+.oy{border-color:var(--bench);display:flex;flex-direction:column;gap:8px}
+.oy label{display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
+.kutu{flex:1 1 260px;display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--light);border-radius:10px;padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ Halı Saha Kadro ve Simülasyon</h1>
+  <div class="row">
+    <button class="yonetici" id="btn7" onclick="setFormat(7)">7v7</button>
+    <button class="yonetici" id="btn8" onclick="setFormat(8)">8v8</button>
+    <button class="yonetici" onclick="reshuffle()">🔄 Takımları Karıştır</button>
+    <button onclick="share()">📤 WhatsApp'ta Paylaş</button>
+  </div>
+</header>
+<div id="giris" class="row">Yükleniyor…</div>
+<div id="mac" class="oy">
+  <b id="macYazi">📅 Maç tarihi yükleniyor…</b>
+  <div class="row yonetici"><input id="macTarihi" type="datetime-local"><button class="primary" onclick="tarihKaydet()">Tarihi kaydet</button></div>
+</div>
+
+<div class="container">
+  <div class="panel list">
+    <div class="title"><span>Katılımcılar</span><span id="count">Yükleniyor…</span></div>
+    <div id="oyPanel"></div>
+    <div class="add yonetici">
+      <input id="newName" placeholder="Oyuncu adı" onkeydown="if(event.key==='Enter')addPlayer()">
+      <select id="newPos"><option>KL</option><option>DEF</option><option selected>ORT</option><option>FOR</option></select>
+      <input id="newRating" type="number" min="1" max="10" value="7">
+      <button class="primary" onclick="addPlayer()">Ekle</button>
+    </div>
+    <div class="row yonetici"><button onclick="toggleAll(true)">Herkes geliyor</button><button onclick="toggleAll(false)">Temizle</button></div>
+    <div class="players" id="playerList"></div>
+  </div>
+
+  <div class="panel field">
+    <div class="teams">
+      <div class="team">🔵 Mavi<small id="infoA"></small></div>
+      <div class="team red">🔴 Kırmızı<small id="infoB"></small></div>
+    </div>
+    <div class="pitch" id="pitch">
+      <div class="line"></div><div class="circle"></div><div class="box l"></div><div class="box r"></div>
+      <div class="ball" id="ball">⚽</div>
+      <div class="flash" id="flash">GOOOL!</div>
+    </div>
+    <div class="bench" id="bench"></div>
+  </div>
+
+  <div class="panel sim">
+    <div class="title"><span>🎮 Maç Simülasyonu</span></div>
+    <div class="score"><span style="color:var(--a)" id="sA">0</span> - <span style="color:var(--b)" id="sB">0</span></div>
+    <div class="clock" id="clock">0' / 60'</div>
+    <div class="row">
+      <button class="primary" id="playBtn" onclick="togglePlay()">▶ Başlat</button>
+      <button onclick="finish()">⏭ Sona atla</button>
+      <button onclick="resetMatch()">↺ Sıfırla</button>
+      <select id="speed" onchange="if(timer){stop();start()}">
+        <option value="900">Yavaş</option><option value="500" selected>Normal</option><option value="200">Hızlı</option>
+      </select>
+    </div>
+    <div>Topla oynama<div class="bar"><div id="posBar" style="background:var(--a);width:50%"></div><div style="background:var(--b);flex:1"></div></div></div>
+    <div class="stats" id="stats"></div>
+    <button onclick="predict()">📊 Kazanma ihtimali (1000 maç)</button>
+    <div class="odds" id="odds"></div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbzQmd40ztaQ21HfyiSH2Cj4aF9ig-rJfLaAF_aurXWGBXQedIO1tZ_QykyKhP35Fww_eA/exec';
+const KEY='halisaha_canli_kadro_v1', LEN=60;
+const names=['Ahmet','Burak','Caner','Deniz','Emre','Furkan','Gökhan','Hakan','İlker','Kaan','Mert','Ozan','Selim','Tolga','Uğur','Yasin'];
+const pos0=['KL','KL','DEF','DEF','DEF','DEF','ORT','ORT','ORT','ORT','ORT','ORT','FOR','FOR','FOR','ORT'];
+const rat0=[8,7,8,7,6,7,9,8,7,6,8,5,9,8,6,7];
+let players=names.map((n,i)=>({id:i+1,name:n,pos:pos0[i],rating:rat0[i],attending:i<14,order:i+1}));
+// Bu cihazdaki eski liste, ortak listenin başlangıcı olur
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)players=s}catch(e){}
+const baslangic=players;
+let format=7,A=[],B=[],bench=[],match,timer=null,nodes=new Map();
+let surum=-1,sonVeri='',kimlik=null,durum=null,sahaImza='',oyImza='',girisImza='';
+try{kimlik=JSON.parse(localStorage.getItem('halisaha_kimlik'))}catch(e){}
+const forms={7:[[6,50],[18,28],[18,72],[31,20],[29,50],[31,80],[43,50]],8:[[6,50],[17,20],[17,50],[17,80],[31,30],[31,70],[43,32],[43,68]]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const narrow=matchMedia('(max-width:760px)');
+const sum=t=>t.reduce((s,p)=>s+p.rating,0);
+const avg=t=>t.length?sum(t)/t.length:0;
+const gelenler=()=>players.filter(p=>p.attending).sort((a,b)=>a.order-b.order);
+
+// ---- Ortak veri ve yetkiler ----
+function gonder(tip,veri){
+  if(!API_URL){$('giris').textContent='Dosyadaki API_URL satırına Apps Script bağlantınızı (.../exec) yazın.';$('count').textContent='-';return}
+  // Düz metin gövde: tarayıcı ön kontrol (CORS preflight) isteği göndermez
+  fetch(API_URL,{method:'POST',body:JSON.stringify({tip,veri:veri||null,kimlik})})
+    .then(r=>r.json())
+    .then(s=>{if(s.sunucuHatasi)throw new Error(s.sunucuHatasi);uygula(s)})
+    .catch(e=>alert('Bağlantı hatası: '+e.message));
+}
+function kimligiSakla(k){
+  kimlik=k;
+  try{localStorage.setItem('halisaha_kimlik',JSON.stringify(k))}catch(e){}
+}
+function uygula(s){
+  if(s.hata&&kimlik){kimligiSakla(null);alert(s.hata)}
+  const json=JSON.stringify(s);
+  if(s.version<surum||json===sonVeri)return;
+  surum=s.version;sonVeri=json;durum=s;players=s.players;format=s.format;
+  // Oyuncu ekranında bireysel puan yok: herkes takım ortalamasıyla temsil edilir
+  if(s.rol!=='admin')players.forEach(p=>p.rating=s.teams.a.includes(p.id)?s.ort.a:s.teams.b.includes(p.id)?s.ort.b:7);
+  render();
+}
+function tarihYazi(){return durum&&durum.tarih?new Date(durum.tarih).toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'}):''}
+function tarihKaydet(){
+  const tarih=$('macTarihi').value;
+  if(!tarih)return alert('Tarih ve saat seç.');
+  if(durum.tarih&&tarih!==durum.tarih&&!confirm('Yeni tarihte katılım işaretleri ve oylama sıfırlanır. Devam edilsin mi?'))return;
+  gonder('tarih',{tarih});
+}
+function oyuncuGiris(){kimligiSakla({id:+$('kim').value,pin:$('pin').value.trim()});gonder('get')}
+function adminGiris(){kimligiSakla({sifre:$('sifre').value});gonder('get',{players:baslangic})}
+function cikis(){kimligiSakla(null);sonVeri='';oyImza='';gonder('get')}
+function addPlayer(){
+  const name=$('newName').value.trim();if(!name)return;
+  gonder('add',{id:Date.now(),name,pos:$('newPos').value,rating:+$('newRating').value,attending:true,order:Date.now()});
+  $('newName').value='';
+}
+function toggle(id){gonder('attend',{id,value:!players.find(p=>p.id===id).attending})}
+function toggleAll(v){if(confirm('Herkesin katılımı değişecek. Emin misin?'))gonder('all',{value:v})}
+function rate(id,d){gonder('rate',{id,d})}
+function oyuncuSil(id){if(confirm('Oyuncu silinsin mi?'))gonder('remove',{id})}
+function setFormat(f){gonder('format',{format:f})}
+function reshuffle(){gonder('shuffle')}
+function oylamaBasla(){if(confirm('Yeni oylama başlasın mı?'))gonder('oyBasla')}
+function oylamaBitir(){if(confirm('Oylama kapansın ve puanlar güncellensin mi?'))gonder('oyBitir')}
+function oyVer(){
+  const puanlar={};
+  document.querySelectorAll('[data-oy]').forEach(s=>{if(s.value)puanlar[s.dataset.oy]=+s.value});
+  if(!Object.keys(puanlar).length)return alert('En az bir oyuncuya puan ver.');
+  gonder('oy',{puanlar});
+}
+function girisCiz(){
+  const {rol,benId}=durum||{rol:'',benId:0};
+  const liste=durum?players:[];
+  const imza=!!durum+rol+benId+liste.map(p=>p.id).join();
+  if(imza===girisImza)return;
+  girisImza=imza;
+  const ben=players.find(p=>p.id===benId);
+  $('giris').innerHTML=rol?`<b>${rol==='admin'?'👑 Yönetici':'👤 '+esc(ben.name)}</b><button onclick="cikis()">Çıkış</button>`
+    :`<div class="kutu"><b>👤 Oyuncu Girişi</b>
+        <select id="kim">${liste.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')||'<option value="">Liste bekleniyor (önce yönetici girişi)</option>'}</select>
+        <input id="pin" type="password" inputmode="numeric" placeholder="PIN">
+        <button class="primary" onclick="oyuncuGiris()">Oyuncu girişi yap</button></div>
+      <div class="kutu"><b>👑 Yönetici Girişi</b>
+        <input id="sifre" type="password" placeholder="Yönetici şifresi">
+        <button class="primary" onclick="adminGiris()">Yönetici girişi yap</button></div>`;
+}
+function oyCiz(){
+  const {rol,benId,oylama:o}=durum,el=$('oyPanel');
+  // Seçimler yenilemede silinmesin diye panel yalnızca gerektiğinde çizilir
+  const imza=JSON.stringify([rol,benId,o.acik,o.no,o.benim,o.adaylar,o.kullanan,players.map(p=>p.id)]);
+  if(imza===oyImza)return;
+  oyImza=imza;
+  let ic;
+  if(rol==='admin')ic=o.acik
+    ?`<b>🗳️ Oylama açık: ${o.kullanan} / ${o.adaylar.length} oy</b><button onclick="oylamaBitir()">Oylamayı kapat</button>`
+    :'<button class="primary" onclick="oylamaBasla()">🗳️ Oylamayı başlat</button>';
+  else if(!o.acik)ic='Oylama kapalı.';
+  else if(rol!=='oyuncu')ic='🗳️ Oylama açık. Oy vermek için giriş yap.';
+  else if(!o.adaylar.includes(benId))ic='Oylamaya yalnızca maça katılanlar girebilir.';
+  else ic=`<b>🗳️ Katılan oyuncuları puanla</b>
+    ${players.filter(p=>p.id!==benId&&o.adaylar.includes(p.id)).map(p=>`<label>${esc(p.name)}<select data-oy="${p.id}"><option value="">-</option>${
+      [1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${o.benim&&o.benim[p.id]===n?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}
+    <button class="primary" onclick="oyVer()">${o.benim?'Oyumu güncelle':'Oyumu gönder'}</button>
+    ${o.benim?'<small>✅ Oyun kaydedildi. Kapanana kadar düzeltebilirsin.</small>':''}`;
+  el.innerHTML=`<div class="oy">${ic}</div>`;
+}
+
+function xy(x,y){return narrow.matches?[y,x]:[x,y]}
+function place(el,x,y){const [l,t]=xy(x,y);el.style.left=l+'%';el.style.top=t+'%'}
+function drawPitch(){
+  nodes.forEach(n=>n.el.remove());nodes.clear();
+  [A,B].forEach((team,side)=>team.forEach((p,i)=>{
+    const [fx,y]=forms[format][i]||[40,50],x=side?100-fx:fx;
+    const el=document.createElement('div');el.className='node';
+    el.innerHTML=`<div class="shirt ${side?'red':''} ${p.pos==='KL'?'gk':''}">${durum.rol==='admin'?p.rating:p.pos[0]}</div><div class="name">${esc(p.name)}</div>`;
+    $('pitch').appendChild(el);place(el,x,y);nodes.set(p.id,{el,x,y});
+  }));
+  place($('ball'),50,50);
+  $('infoA').textContent=`${A.length} oyuncu · Ort ${avg(A).toFixed(1)}`;
+  $('infoB').textContent=`${B.length} oyuncu · Ort ${avg(B).toFixed(1)}`;
+  $('bench').textContent=`Yedekler (${bench.length}): `+(bench.map(p=>p.name).join(', ')||'yok');
+}
+function render(){
+  const {rol,benId,teams,tarih}=durum,admin=rol==='admin',act=gelenler();
+  const bul=id=>players.find(p=>p.id===id);
+  A=teams.a.map(bul);B=teams.b.map(bul);bench=act.slice(format*2);
+  document.body.classList.toggle('admin',admin);
+  girisCiz();oyCiz();
+  $('macYazi').textContent=tarih?'📅 Maç: '+tarihYazi()+(rol==='oyuncu'?'. Müsaitsen adının yanındaki kutuyu işaretle.':''):'📅 Maç tarihi henüz belirlenmedi.';
+  if(document.activeElement!==$('macTarihi'))$('macTarihi').value=tarih;
+  $('count').textContent=`${act.length} / ${format*2}`;
+  $('btn7').classList.toggle('on',format===7);$('btn8').classList.toggle('on',format===8);
+  $('playerList').innerHTML=players.map(p=>`<div class="p ${p.attending?'in':''}">
+    <label><input type="checkbox" ${p.attending?'checked':''} ${tarih&&(admin||p.id===benId)?'':'disabled'} onchange="toggle(${p.id})"><span>${esc(p.name)}<small>${p.pos}${admin?' · PIN '+esc(p.pin):''}</small></span></label>
+    ${admin?`<div><button onclick="rate(${p.id},-1)">-</button><span class="val">${p.rating}</span><button onclick="rate(${p.id},1)">+</button> <button onclick="oyuncuSil(${p.id})" aria-label="Sil">✕</button></div>`:''}</div>`).join('');
+  // Saha değişmediyse süren maç bozulmaz
+  const yeni=JSON.stringify([rol,format,[A,B,bench].map(t=>t.map(p=>[p.id,p.rating]))]);
+  if(yeni!==sahaImza){sahaImza=yeni;drawPitch();resetMatch()}
+}
+
+// ---- Simülasyon motoru ----
+function newMatch(){return{min:0,score:[0,0],shots:[0,0],saves:[0,0],poss:[0,0],goals:{},log:[],holder:null,side:0}}
+function weighted(list,w){let r=Math.random()*list.reduce((s,p)=>s+w(p),0);for(const p of list){r-=w(p);if(r<=0)return p}return list[list.length-1]}
+function step(m){
+  const T=[A,B];m.min++;
+  const mid=t=>Math.pow(avg(t),3)*t.length;
+  const s=Math.random()<mid(A)/(mid(A)+mid(B))?0:1;
+  m.side=s;m.poss[s]++;
+  const atk=T[s],def=T[1-s];
+  const w={KL:.05,DEF:.5,ORT:1.5,FOR:3};
+  m.holder=weighted(atk,p=>p.rating*(p.pos==='KL'?.3:1));m.event=null;
+  if(Math.random()<.42*Math.pow(avg(atk)/avg(def),1.5)){
+    const shooter=weighted(atk,p=>w[p.pos]*p.rating*p.rating);
+    const gk=def.find(p=>p.pos==='KL');
+    const chance=Math.min(.7,Math.max(.08,.32+(shooter.rating-(gk?gk.rating:3))*.04));
+    m.holder=shooter;m.shots[s]++;
+    const r=Math.random();
+    if(r<chance){
+      m.score[s]++;m.goals[shooter.name]=(m.goals[shooter.name]||0)+1;m.event='goal';
+      const helpers=atk.filter(p=>p!==shooter);
+      const as=helpers.length&&Math.random()<.6?weighted(helpers,p=>p.rating):null;
+      m.log.unshift({g:1,t:`${m.min}' ${s?'🔴':'🔵'} GOL! ${shooter.name}${as?` (asist: ${as.name})`:''}`});
+    }else if(r<chance+.3&&gk){
+      m.saves[1-s]++;m.holder=gk;m.side=1-s;m.log.unshift({t:`${m.min}' 🧤 ${gk.name}, ${shooter.name}'in şutunu kurtardı`});
+    }else m.log.unshift({t:`${m.min}' ${shooter.name} auta vurdu`});
+  }
+  if(m.min===LEN/2)m.log.unshift({t:`⏸ Devre arası: ${m.score[0]} - ${m.score[1]}`});
+  if(m.min===LEN){
+    const top=Object.entries(m.goals).sort((a,b)=>b[1]-a[1])[0];
+    m.log.unshift({g:1,t:`🏁 Maç bitti: ${m.score[0]} - ${m.score[1]}`+(top?` · En golcü: ${top[0]} (${top[1]})`:'')});
+  }
+}
+const ready=()=>A.length>1&&B.length>1;
+function show(){
+  $('sA').textContent=match.score[0];$('sB').textContent=match.score[1];
+  $('clock').textContent=`${match.min}' / ${LEN}'`;
+  const pa=match.min?Math.round(match.poss[0]/match.min*100):50;$('posBar').style.width=pa+'%';
+  $('stats').innerHTML=[['%'+pa,'Topla oynama','%'+(100-pa)],[match.shots[0],'Şut',match.shots[1]],[match.saves[0],'Kurtarış',match.saves[1]]].map(r=>r.map(c=>`<span>${c}</span>`).join('')).join('');
+  $('log').innerHTML=match.log.map(e=>`<div class="${e.g?'goal':''}">${esc(e.t)}</div>`).join('');
+}
+function animate(){
+  nodes.forEach((n,id)=>{
+    const shift=match.side?-6:6,keeper=n.x<10||n.x>90;
+    const x=keeper?n.x:n.x+shift+(Math.random()-.5)*8,y=keeper?n.y:n.y+(Math.random()-.5)*12;
+    n.now=[x,y];place(n.el,x,y);n.el.classList.toggle('has',match.holder.id===id);
+  });
+  if(match.event==='goal'){
+    place($('ball'),match.side?2:98,50);
+    $('flash').style.display='flex';setTimeout(()=>$('flash').style.display='none',600);
+  }else{const h=nodes.get(match.holder.id).now;place($('ball'),h[0]+(match.side?-3:3),h[1])}
+}
+function tick(){step(match);show();animate();if(match.min>=LEN)stop()}
+function start(){timer=setInterval(tick,+$('speed').value);$('playBtn').textContent='⏸ Duraklat'}
+function stop(){clearInterval(timer);timer=null;$('playBtn').textContent=match&&match.min>=LEN?'▶ Yeni maç':'▶ Devam'}
+function togglePlay(){
+  if(timer)return stop();
+  if(!ready())return alert('Simülasyon için her takımda en az 2 oyuncu olmalı.');
+  if(match.min>=LEN)resetMatch();
+  start();
+}
+function finish(){if(!ready())return;while(match.min<LEN)step(match);stop();show()}
+function resetMatch(){
+  clearInterval(timer);timer=null;match=newMatch();$('playBtn').textContent='▶ Başlat';$('odds').textContent='';
+  nodes.forEach(n=>{place(n.el,n.x,n.y);n.el.classList.remove('has')});place($('ball'),50,50);show();
+}
+function predict(){
+  if(!ready())return;
+  const r=[0,0,0];
+  for(let i=0;i<1000;i++){const m=newMatch();while(m.min<LEN)step(m);r[m.score[0]>m.score[1]?0:m.score[0]<m.score[1]?2:1]++}
+  $('odds').textContent=`Mavi %${Math.round(r[0]/10)} · Beraberlik %${Math.round(r[1]/10)} · Kırmızı %${Math.round(r[2]/10)}`;
+}
+function share(){
+  const list=t=>t.map(p=>`- ${p.name} (${p.pos})`).join('\n')||'-';
+  const text=`⚽ *Halı Saha Kadrosu (${format}v${format})*\n📅 ${tarihYazi()||'Tarih belli değil'}\n\n🔵 *Mavi*\n${list(A)}\n\n🔴 *Kırmızı*\n${list(B)}\n\n🟡 *Yedekler*\n${list(bench)}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
+narrow.addEventListener('change',drawPitch);
+resetMatch();
+girisCiz();
+gonder('get');
+setInterval(()=>{if(!timer&&!document.hidden)gonder('get')},20000);
+</script>
+<style>
+#kart{margin:auto;width:min(420px,94vw);max-height:90vh;overflow-y:auto;background:var(--card);color:var(--text);border:1px solid var(--light);border-radius:14px;padding:16px}
+#kart::backdrop{background:#000a}
+#kartIc{display:flex;flex-direction:column;gap:10px}
+.oz{display:grid;grid-template-columns:70px 1fr 40px;gap:8px;align-items:center}
+.oz meter{width:100%;height:14px}
+#modPanel{background:var(--bg);border:2px solid var(--bench);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#modPanel .m{display:flex;justify-content:space-between;align-items:center}
+#modPanel select{flex:1}
+#altMenu{display:none}
+@media(max-width:760px){
+body{padding:8px 8px calc(84px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:20;padding:10px 12px}
+h1{font-size:1rem;width:100%}
+button{min-height:44px}
+input,select{min-height:44px;font-size:16px}
+.add{grid-template-columns:1fr 1fr}
+.players{max-height:none;overflow:visible}
+.p{flex-wrap:wrap;gap:8px;padding:10px}
+body:not([data-sekme="kadro"]) :is(.list,#giris,#mac),body:not([data-sekme="saha"]) .field,body:not([data-sekme="sim"]) .sim{display:none!important}
+#altMenu{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--light);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#altMenu button{background:none;color:var(--muted);min-height:54px}
+#altMenu button.on{background:var(--accent);color:#052e16}
+}
+</style>
+<dialog id="kart"><div id="kartIc"></div></dialog>
+<script>
+// ---- Oyuncu özellikleri (moderatörler) ----
+let kartId=null,kartImza='';
+function kartGor(p){const e=durum.ek;return !!e&&(durum.rol==='admin'||(e.mod&&p.id!==durum.benId))}
+function kartAc(id){kartId=id;kartImza='';kartCiz();$('kart').showModal()}
+function kartCiz(){
+  if(kartId===null)return;
+  const p=players.find(x=>x.id===kartId);
+  if(!p||!kartGor(p)){$('kart').close();kartId=null;return}
+  const e=durum.ek,admin=durum.rol==='admin';
+  const d=(admin?e.ort:e.benim)[p.id]||null,n=admin?e.say[p.id]||0:0,isMod=admin&&e.modlar.includes(p.id);
+  const imza=JSON.stringify([p.id,d,n,isMod]);
+  if(imza===kartImza)return;
+  const kaydedildi=kartImza&&!admin&&d;
+  kartImza=imza;
+  const satir=([k,ad])=>admin
+    ?`<div class="oz"><span>${ad}</span><meter min="0" max="10" value="${d?d[k]:0}"></meter><b>${d?d[k].toFixed(1):'-'}</b></div>`
+    :`<label class="oz"><span>${ad}</span><input type="range" min="1" max="10" value="${d?d[k]:5}" data-oz="${k}" oninput="this.nextElementSibling.textContent=this.value"><b>${d?d[k]:5}</b></label>`;
+  $('kartIc').innerHTML=`<div class="title"><span>${esc(p.name)} (${p.pos})</span><button onclick="$('kart').close()" aria-label="Kapat">✕</button></div>
+    ${e.alanlar.map(satir).join('')}
+    ${admin?`<small>${n?n+' moderatörün ortalaması':'Henüz moderatör girişi yok'}</small>
+      <button onclick="gonder('modAta',{id:${p.id},value:${!isMod}})">${isMod?'Moderatörlüğü kaldır':'Moderatör yap'}</button>`
+    :`<button class="primary" onclick="ozellikKaydet()">Özellikleri kaydet</button><small>${kaydedildi?'✅ Kaydedildi':d?'Daha önce girdiğin değerler':'Henüz giriş yapmadın'}</small>`}`;
+}
+function ozellikKaydet(){
+  const degerler={};
+  document.querySelectorAll('[data-oz]').forEach(i=>degerler[i.dataset.oz]=+i.value);
+  gonder('ozellik',{id:kartId,degerler});
+}
+function ozellikAktar(){if(confirm('Özellik ortalamaları oyuncuların genel puanının yerine yazılsın mı?'))gonder('ozellikAktar')}
+
+// Mevcut çizim fonksiyonunun sonuna moderatör düğmeleri eklenir
+const anaRender=render;
+render=function(){
+  anaRender();
+  const admin=durum.rol==='admin';
+  document.querySelectorAll('#playerList .p').forEach((satir,i)=>{
+    const p=players[i];
+    if(!kartGor(p))return;
+    if(admin&&durum.ek.modlar.includes(p.id))satir.querySelector('small').append(' · Moderatör');
+    const b=document.createElement('button');
+    b.textContent='⭐';b.title='Özellikler';b.setAttribute('aria-label',p.name+' özellikleri');
+    b.onclick=()=>kartAc(p.id);
+    satir.insertBefore(b,satir.children[1]||null);
+  });
+  if(!$('aktarBtn')){
+    const b=document.createElement('button');
+    b.id='aktarBtn';b.className='yonetici';b.textContent='⭐ Ortalamaları puana aktar';b.onclick=ozellikAktar;
+    $('playerList').before(b);
+  }
+  kartCiz();
+};
+
+// ---- Moderatör seçme bölümü ----
+function modCiz(){
+  let el=$('modPanel');
+  if(!el){el=document.createElement('div');el.id='modPanel';el.className='yonetici';$('oyPanel').before(el)}
+  if(durum.rol!=='admin'||!durum.ek){el.innerHTML='';return}
+  const secili=$('modSec')?$('modSec').value:'',modlar=durum.ek.modlar;
+  const mevcut=players.filter(p=>modlar.includes(p.id));
+  el.innerHTML=`<b>🛡️ Moderatörler</b>
+    ${mevcut.map(p=>`<div class="m"><span>${esc(p.name)} · PIN ${esc(p.pin)}</span><button onclick="gonder('modAta',{id:${p.id},value:false})">Kaldır</button></div>`).join('')||'<small>Henüz moderatör yok. Aşağıdan bir oyuncu seç.</small>'}
+    <div class="row"><select id="modSec" aria-label="Oyuncu seç"><option value="">Oyuncu seç</option>${
+      players.filter(p=>!modlar.includes(p.id)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+    <button class="primary" onclick="modEkle()">Moderatör yap</button></div>`;
+  $('modSec').value=secili;
+  if($('modSec').selectedIndex<0)$('modSec').value='';
+}
+function modEkle(){
+  const id=+$('modSec').value;
+  if(!id)return alert('Önce bir oyuncu seç.');
+  gonder('modAta',{id,value:true});
+}
+const oncekiRender=render;
+render=function(){oncekiRender();modCiz()};
+
+// ---- Telefon için alt menü ----
+const menu=document.createElement('nav');menu.id='altMenu';
+[['kadro','👥 Kadro'],['saha','🏟️ Saha'],['sim','🎮 Maç']].forEach(([ad,yazi])=>{
+  const b=document.createElement('button');b.textContent=yazi;b.dataset.ad=ad;
+  b.onclick=()=>sekme(ad);menu.appendChild(b);
+});
+document.body.appendChild(menu);
+function sekme(ad){
+  document.body.dataset.sekme=ad;
+  menu.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ad===ad));
+  scrollTo(0,0);
+}
+sekme('kadro');
+[['theme-color','#0f172a'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-capable','yes']].forEach(([n,c])=>{
+  const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m);
+});
+if(durum)render();
+</script>
+</body>
+</html>

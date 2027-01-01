@@ -63,20 +63,55 @@ body:not(.admin) .yonetici{display:none!important}
 .oy{border-color:var(--bench);display:flex;flex-direction:column;gap:8px}
 .oy label{display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
 .kutu{flex:1 1 260px;display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--light);border-radius:10px;padding:12px}
-#benimKart:not(:empty){max-width:300px;margin:0 auto 14px;padding:16px;border-radius:18px;text-align:center;color:#3b2a06;background:linear-gradient(160deg,#fde68a,#d9a520);border:3px solid #fff3c4}
-#benimKart .genel{font-size:3.2rem;font-weight:900;line-height:1}
-#benimKart .ozler{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:10px;border-top:2px solid #3b2a0655;padding-top:10px;text-align:left}
-#benimKart .ozler span{display:flex;justify-content:space-between}
+</style>
+<style>
+body{padding:12px 12px 92px}
+body.cikis{padding:0}
+body.cikis :is(header,#mac,.container,#altMenu){display:none!important}
+body:not(.cikis) #giris{display:none!important}
+#giris{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0,#166534,#0f172a 65%);border:0;border-radius:0;max-width:none;margin:0;padding:20px}
+.girisKart,#yonForm:not([hidden]){display:flex;flex-direction:column;gap:12px}
+.girisKart{width:min(360px,100%);background:var(--card);border:1px solid var(--light);border-radius:20px;padding:28px 22px;text-align:center}
+.girisKart .logo{font-size:3rem}.girisKart p{color:var(--muted);font-size:.9rem}
+.girisKart :is(input,select,button){min-height:46px;font-size:1rem}
+.girisKart .ince{background:none;border:1px solid var(--light);color:var(--muted)}
+header,#mac,.container{max-width:760px;margin:0 auto 12px}
+header{flex-wrap:nowrap}header h1{width:auto;font-size:1rem}
+#mac{padding:10px 14px;font-size:.9rem}
+.container{display:block}
+.container>[data-s]{display:none}
+body[data-sekme="kartim"] [data-s="kartim"],body[data-sekme="kadro"] [data-s="kadro"],body[data-sekme="oylama"] [data-s="oylama"],body[data-sekme="saha"] [data-s="saha"],body[data-sekme="sim"] [data-s="sim"],body[data-sekme="yonetim"] [data-s="yonetim"]{display:flex;flex-direction:column}
+.players{max-height:none}
+.bolum{background:var(--card);border:1px solid var(--light);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+#oyPanel .oy{border-color:var(--light)}
+#oyPanel .oy label{background:var(--bg);border-radius:10px;padding:6px 10px}
+#altMenu{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);z-index:30;background:var(--card);border-top:1px solid var(--light);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+#altMenu button[hidden]{display:none}
+#altMenu button{flex:1;background:none;color:var(--muted);padding:6px 2px;font-size:.72rem;min-height:52px}
+#altMenu button b{display:block;font-size:1.2rem}
+#altMenu button.on{background:var(--accent);color:#052e16}
+#benimKart:not(:empty){all:unset;display:flex;flex-direction:column;align-items:center}
+.fk{width:280px;padding:30px 26px 58px;color:#33240a;clip-path:polygon(12% 0,88% 0,100% 8%,100% 84%,50% 100%,0 84%,0 8%);background:linear-gradient(155deg,#fff1b8,#e0b23c 48%,#a8791a)}
+.fk.gumus{background:linear-gradient(155deg,#fff,#c4ccd6 48%,#8791a0)}
+.fk.bronz{background:linear-gradient(155deg,#f6d3b3,#c98a55 48%,#8c5630)}
+.fk .ust{display:flex;align-items:center;justify-content:space-between}
+.fk .ust>div:first-child{text-align:center;font-weight:800}
+.fk .ust b{display:block;font-size:3.6rem;line-height:1}
+.fk .foto{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.8rem;font-weight:900;background:#fff6;border:3px solid #33240a55}
+.fk .ad{margin:12px 0 8px;padding:6px 0;border-block:2px solid #33240a66;text-align:center;font-size:1.35rem;font-weight:900;text-transform:uppercase}
+.fk .ozler{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-weight:600}
+.fk .ozler b{display:inline-block;width:30px;font-size:1.15rem}
+.not{color:var(--muted);font-size:.85rem;margin-top:8px}
 </style>
 </head>
-<body>
+<body class="cikis">
 <header>
-  <h1>⚽ Halı Saha Kadro ve Simülasyon</h1>
+  <h1>⚽ Halı Saha</h1>
   <div class="row">
     <button class="yonetici" id="btn7" onclick="setFormat(7)">7v7</button>
     <button class="yonetici" id="btn8" onclick="setFormat(8)">8v8</button>
     <button class="yonetici" onclick="reshuffle()">🔄 Takımları Karıştır</button>
-    <button onclick="share()">📤 WhatsApp'ta Paylaş</button>
+    <button onclick="share()">📤 Paylaş</button>
   </div>
 </header>
 <div id="giris" class="row">Yükleniyor…</div>
@@ -206,20 +241,17 @@ function oyVer(){
   gonder('oy',{puanlar});
 }
 function girisCiz(){
-  const {rol,benId}=durum||{rol:'',benId:0};
-  const liste=durum?players:[];
-  const imza=!!durum+rol+benId+liste.map(p=>p.id).join();
+  if(durum&&durum.rol){girisImza='';$('giris').innerHTML='';return}
+  const liste=durum?players:[],imza='g'+liste.map(p=>p.id+p.name).join();
   if(imza===girisImza)return;
   girisImza=imza;
-  const ben=players.find(p=>p.id===benId);
-  $('giris').innerHTML=rol?`<b>${rol==='admin'?'👑 Yönetici':'👤 '+esc(ben.name)}</b><button onclick="cikis()">Çıkış</button>`
-    :`<div class="kutu"><b>👤 Oyuncu Girişi</b>
-        <select id="kim">${liste.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')||'<option value="">Liste bekleniyor (önce yönetici girişi)</option>'}</select>
-        <input id="pin" type="password" inputmode="numeric" placeholder="PIN">
-        <button class="primary" onclick="oyuncuGiris()">Oyuncu girişi yap</button></div>
-      <div class="kutu"><b>👑 Yönetici Girişi</b>
-        <input id="sifre" type="password" placeholder="Yönetici şifresi">
-        <button class="primary" onclick="adminGiris()">Yönetici girişi yap</button></div>`;
+  $('giris').innerHTML=`<div class="girisKart"><div class="logo">⚽</div><h2>Halı Saha</h2><p>Kadroya ve oyuncu kartına ulaşmak için giriş yap.</p>
+    <select id="kim" aria-label="Oyuncu adı">${liste.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')||'<option value="">Liste yükleniyor…</option>'}</select>
+    <input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" onkeydown="if(event.key==='Enter')oyuncuGiris()">
+    <button class="primary" onclick="oyuncuGiris()">Giriş yap</button>
+    <button class="ince" onclick="$('yonForm').hidden=!$('yonForm').hidden">Yönetici girişi</button>
+    <div id="yonForm" hidden><input id="sifre" type="password" placeholder="Yönetici şifresi" aria-label="Yönetici şifresi" onkeydown="if(event.key==='Enter')adminGiris()">
+    <button onclick="adminGiris()">Yönetici olarak gir</button></div></div>`;
 }
 function oyCiz(){
   const {rol,benId,oylama:o}=durum,el=$('oyPanel');
@@ -235,7 +267,7 @@ function oyCiz(){
   else if(rol!=='oyuncu')ic='🗳️ Oylama açık. Oy vermek için giriş yap.';
   else if(!o.adaylar.includes(benId))ic='Oylamaya yalnızca maça katılanlar girebilir.';
   else ic=`<b>🗳️ Katılan oyuncuları puanla</b>
-    ${players.filter(p=>p.id!==benId&&o.adaylar.includes(p.id)).map(p=>`<label>${esc(p.name)}<input type="number" min="1" max="100" placeholder="1-100" style="width:84px" data-oy="${p.id}" value="${o.benim&&o.benim[p.id]||''}"></label>`).join('')}
+    ${players.filter(p=>p.id!==benId&&o.adaylar.includes(p.id)).map(p=>`<label>${esc(p.name)}<input type="number" min="1" max="100" placeholder="1-100" inputmode="numeric" oninput="if(this.value!=='')this.value=Math.min(100,Math.max(1,Math.round(this.value)))" style="width:84px" data-oy="${p.id}" value="${o.benim&&o.benim[p.id]||''}"></label>`).join('')}
     <button class="primary" onclick="oyVer()">${o.benim?'Oyumu güncelle':'Oyumu gönder'}</button>
     ${o.benim?'<small>✅ Oyun kaydedildi. Kapanana kadar düzeltebilirsin.</small>':''}`;
   el.innerHTML=`<div class="oy">${ic}</div>`;
@@ -262,7 +294,7 @@ function render(){
   A=teams.a.map(bul);B=teams.b.map(bul);bench=act.slice(format*2);
   document.body.classList.toggle('admin',admin);
   girisCiz();oyCiz();
-  $('macYazi').textContent=tarih?'📅 Maç: '+tarihYazi()+(rol==='oyuncu'?'. Müsaitsen adının yanındaki kutuyu işaretle.':''):'📅 Maç tarihi henüz belirlenmedi.';
+  $('macYazi').textContent=tarih?'📅 Maç: '+tarihYazi()+(rol==='oyuncu'?'. Müsaitsen Kadro sekmesinde adını işaretle.':''):'📅 Maç tarihi henüz belirlenmedi.';
   if(document.activeElement!==$('macTarihi'))$('macTarihi').value=tarih;
   $('count').textContent=`${act.length} / ${format*2}`;
   $('btn7').classList.toggle('on',format===7);$('btn8').classList.toggle('on',format===8);
@@ -365,7 +397,6 @@ setInterval(()=>{if(!timer&&!document.hidden)gonder('get')},20000);
 #modPanel{background:var(--bg);border:2px solid var(--bench);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 #modPanel .m{display:flex;justify-content:space-between;align-items:center}
 #modPanel select{flex:1}
-#altMenu{display:none}
 @media(max-width:760px){
 body{padding:8px 8px calc(84px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:20;padding:10px 12px}
@@ -375,10 +406,7 @@ input,select{min-height:44px;font-size:16px}
 .add{grid-template-columns:1fr 1fr}
 .players{max-height:none;overflow:visible}
 .p{flex-wrap:wrap;gap:8px;padding:10px}
-body:not([data-sekme="kadro"]) :is(.list,#giris,#mac,#benimKart),body:not([data-sekme="saha"]) .field,body:not([data-sekme="sim"]) .sim{display:none!important}
-#altMenu{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--light);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-#altMenu button{background:none;color:var(--muted);min-height:54px}
-#altMenu button.on{background:var(--accent);color:#052e16}
+
 }
 </style>
 <dialog id="kart"><div id="kartIc"></div></dialog>
@@ -473,20 +501,48 @@ function modEkle(){
 function benimKartCiz(){
   const el=$('benimKart'),k=durum.ek&&durum.ek.kart,ben=players.find(p=>p.id===durum.benId);
   if(!k||!ben){el.innerHTML='';return}
-  const al=durum.ek.alanlar,genel=k.say?Math.round(al.reduce((t,[a])=>t+k.ort[a],0)/al.length):'-';
-  el.innerHTML=`<div class="genel">${genel}</div><b>${esc(ben.name)} (${ben.pos})</b>
-    <div class="ozler">${al.map(([a,ad])=>`<span>${ad}<b>${k.say?Math.round(k.ort[a]):'-'}</b></span>`).join('')}</div>
-    <small>${k.say?k.say+' moderatörün ortalaması':'Henüz değerlendirilmedin'}</small>`;
+  const al=durum.ek.alanlar,genel=k.say?Math.round(al.reduce((t,[a])=>t+k.ort[a],0)/al.length):null;
+  const sinif=genel>=75?'altin':genel>=60?'gumus':'bronz';
+  const harf=ben.name.split(' ').map(s=>s[0]).join('').slice(0,2).toLocaleUpperCase('tr');
+  el.innerHTML=`<div class="fk ${sinif}"><div class="ust"><div><b>${genel??'-'}</b><span>${ben.pos}</span></div><div class="foto">${esc(harf)}</div></div>
+    <div class="ad">${esc(ben.name)}</div>
+    <div class="ozler">${al.map(([a,ad])=>`<span><b>${k.say?Math.round(k.ort[a]):'-'}</b> ${ad}</span>`).join('')}</div></div>
+    <p class="not">${k.say?k.say+' moderatörün ortalaması':'Henüz değerlendirilmedin'}</p>`;
 }
 const kartliRender=render;
 render=function(){kartliRender();benimKartCiz()};
 const oncekiRender=render;
 render=function(){oncekiRender();modCiz()};
 
-// ---- Telefon için alt menü ----
+[['theme-color','#0f172a'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-capable','yes']].forEach(([n,c])=>{
+  const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m);
+});
+if(durum)render();
+
+// ---- Sekmeli düzen ----
+const kutu=document.querySelector('.container');
+function bolum(s,sinif){const d=document.createElement('div');d.dataset.s=s;if(sinif)d.className=sinif;kutu.appendChild(d);return d}
+const kartim=bolum('kartim'),oylamaB=bolum('oylama'),yonetim=bolum('yonetim','yonetici');
+kartim.appendChild($('benimKart'));
+oylamaB.appendChild($('oyPanel'));
+[['.list','kadro'],['.field','saha'],['.sim','sim']].forEach(([q,s])=>document.querySelector(q).dataset.s=s);
+function grup(baslik,ogeler){
+  const d=document.createElement('div');d.className='bolum';d.innerHTML=`<b>${baslik}</b>`;
+  ogeler.forEach(o=>d.appendChild(o));yonetim.appendChild(d);
+}
+const macSatir=document.createElement('div');macSatir.className='row';
+macSatir.append($('btn7'),$('btn8'),document.querySelector('[onclick="reshuffle()"]'));
+grup('Maç ayarları',[$('macTarihi').parentElement,macSatir]);
+grup('Oyuncular',[document.querySelector('.list .add'),document.querySelector('.list .row.yonetici')]);
+const mp=document.createElement('div');mp.id='modPanel';mp.className='yonetici';yonetim.appendChild(mp);
+const ab=document.createElement('button');ab.id='aktarBtn';ab.textContent='⭐ Ortalamaları puana aktar';ab.onclick=ozellikAktar;
+grup('Puanlar',[ab]);
+const cik=document.createElement('button');cik.textContent='Çıkış';cik.onclick=()=>{cikis();document.body.classList.add('cikis');durum.rol='';girisCiz()};
+document.querySelector('header .row').appendChild(cik);
+
 const menu=document.createElement('nav');menu.id='altMenu';
-[['kadro','👥 Kadro'],['saha','🏟️ Saha'],['sim','🎮 Maç']].forEach(([ad,yazi])=>{
-  const b=document.createElement('button');b.textContent=yazi;b.dataset.ad=ad;
+[['kartim','🪪','Kartım'],['kadro','👥','Kadro'],['oylama','🗳️','Oylama'],['saha','🏟️','Saha'],['sim','🎮','Maç'],['yonetim','⚙️','Yönetim']].forEach(([ad,simge,yazi])=>{
+  const b=document.createElement('button');b.innerHTML=`<b>${simge}</b>${yazi}`;b.dataset.ad=ad;
   b.onclick=()=>sekme(ad);menu.appendChild(b);
 });
 document.body.appendChild(menu);
@@ -495,11 +551,16 @@ function sekme(ad){
   menu.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ad===ad));
   scrollTo(0,0);
 }
-sekme('kadro');
-[['theme-color','#0f172a'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-capable','yes']].forEach(([n,c])=>{
-  const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m);
-});
-if(durum)render();
+let sonRol='';
+const sekmeliRender=render;
+render=function(){
+  sekmeliRender();
+  const rol=durum.rol;
+  document.body.classList.toggle('cikis',!rol);
+  menu.querySelector('[data-ad="kartim"]').hidden=rol!=='oyuncu';
+  menu.querySelector('[data-ad="yonetim"]').hidden=rol!=='admin';
+  if(rol!==sonRol){sonRol=rol;if(rol)sekme(rol==='admin'?'yonetim':'kartim')}
+};
 </script>
 </body>
 </html>

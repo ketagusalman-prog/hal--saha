@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Halı Saha Kadro ve Maç Simülasyonu</title>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--light:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#22c55e;--a:#3b82f6;--b:#ef4444;--bench:#f59e0b}
+:root{--bg:#0f172a;--card:#1e293b;--light:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#22c55e;--a:#f8fafc;--b:#111827;--bench:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
 body{background:var(--bg);color:var(--text);padding:12px}
 header,.container{max-width:1500px;margin:0 auto}
@@ -32,8 +32,8 @@ input,select{background:var(--bg);color:var(--text);border:1px solid #475569;pad
 .p button{padding:3px 8px}
 .val{display:inline-block;width:30px;text-align:center;color:#fde047;font-weight:700}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.team{border-radius:10px;padding:9px 12px;font-weight:700;border:1px solid var(--a);background:rgba(59,130,246,.18)}
-.team.red{border-color:var(--b);background:rgba(239,68,68,.18)}
+.team{border-radius:10px;padding:9px 12px;font-weight:700;border:1px solid var(--a);background:rgba(255,255,255,.16)}
+.team.red{border-color:var(--b);background:#020617}
 .team small{display:block;font-weight:400;color:#cbd5e1}
 .pitch{position:relative;aspect-ratio:16/10;border:3px solid #ffffffbf;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(90deg,#15803d 0 10%,#16a34a 10% 20%)}
 .line,.circle,.box{position:absolute;border:1px solid #ffffffb3}
@@ -41,8 +41,8 @@ input,select{background:var(--bg);color:var(--text);border:1px solid #475569;pad
 .circle{left:50%;top:50%;width:18%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
 .box{top:27%;height:46%;width:13%}.box.l{left:-1px}.box.r{right:-1px}
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:left .45s,top .45s;z-index:2}
-.shirt{width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;background:var(--a)}
-.shirt.red{background:var(--b)}.shirt.gk{border-color:#fde047}
+.shirt{width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;background:var(--a);color:#111827}
+.shirt.red{background:var(--b);color:#fff}.shirt.gk{border-color:#fde047}
 .node.has .shirt{box-shadow:0 0 0 4px #fde047}
 .name{background:#0f172ae0;border-radius:4px;padding:1px 4px;font-size:.65rem;font-weight:600;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ball{position:absolute;transform:translate(-50%,-50%);font-size:18px;transition:left .35s,top .35s;z-index:3}
@@ -137,8 +137,8 @@ body[data-sekme="kartim"] [data-s="kartim"],body[data-sekme="kadro"] [data-s="ka
 
   <div class="panel field">
     <div class="teams">
-      <div class="team">🔵 Mavi<small id="infoA"></small></div>
-      <div class="team red">🔴 Kırmızı<small id="infoB"></small></div>
+      <div class="team">⚪ Beyaz<small id="infoA"></small></div>
+      <div class="team red">⚫ Siyah<small id="infoB"></small></div>
     </div>
     <div class="pitch" id="pitch">
       <div class="line"></div><div class="circle"></div><div class="box l"></div><div class="box r"></div>
@@ -150,7 +150,7 @@ body[data-sekme="kartim"] [data-s="kartim"],body[data-sekme="kadro"] [data-s="ka
 
   <div class="panel sim">
     <div class="title"><span>🎮 Maç Simülasyonu</span></div>
-    <div class="score"><span style="color:var(--a)" id="sA">0</span> - <span style="color:var(--b)" id="sB">0</span></div>
+    <div class="score"><span style="color:var(--a)" id="sA">0</span> - <span style="background:#000;border-radius:10px;padding:0 12px" id="sB">0</span></div>
     <div class="clock" id="clock">0' / 60'</div>
     <div class="row">
       <button class="primary" id="playBtn" onclick="togglePlay()">▶ Başlat</button>
@@ -169,7 +169,7 @@ body[data-sekme="kartim"] [data-s="kartim"],body[data-sekme="kadro"] [data-s="ka
 </div>
 
 <script>
-const API_URL='https://script.google.com/macros/s/AKfycbyopEx0LadHlppkg5VUavxf2hq1B9n70XEcVd90MfYsvFhXp6JIFaImGIfTxXE4DOTFqg/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbz0gd-e2s2RfefsB2vRaBDrax8z4sxCWLAfP9Ou6aE8etff99q-xpQ6gZ6WkSQIhfZspg/exec';
 const KEY='halisaha_canli_kadro_v1', LEN=60;
 const names=['Ahmet','Burak','Caner','Deniz','Emre','Furkan','Gökhan','Hakan','İlker','Kaan','Mert','Ozan','Selim','Tolga','Uğur','Yasin'];
 const pos0=['KL','KL','DEF','DEF','DEF','DEF','ORT','ORT','ORT','ORT','ORT','ORT','FOR','FOR','FOR','ORT'];
@@ -186,7 +186,7 @@ const forms={7:[[6,50],[18,28],[18,72],[31,20],[29,50],[31,80],[43,50]],8:[[6,50
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const narrow=matchMedia('(max-width:760px)');
-const sum=t=>t.reduce((s,p)=>s+p.rating,0);
+const sum=t=>t.reduce((s,p)=>s+(p.guc||p.rating),0);
 const avg=t=>t.length?sum(t)/t.length:0;
 const gelenler=()=>players.filter(p=>p.attending).sort((a,b)=>a.order-b.order);
 
@@ -301,10 +301,10 @@ function render(){
   $('count').textContent=`${act.length} / ${format*2}`;
   $('btn7').classList.toggle('on',format===7);$('btn8').classList.toggle('on',format===8);
   $('playerList').innerHTML=players.map(p=>`<div class="p ${p.attending?'in':''}">
-    <label><input type="checkbox" ${p.attending?'checked':''} ${tarih&&(admin||p.id===benId)?'':'disabled'} onchange="toggle(${p.id})"><span>${esc(p.name)}<small>${p.pos}${admin?' · PIN '+esc(p.pin):''}</small></span></label>
+    <label><input type="checkbox" ${p.attending?'checked':''} ${tarih&&(admin||p.id===benId)?'':'disabled'} onchange="toggle(${p.id})"><span>${esc(p.name)}<small>${p.pos}${admin?' · PIN '+esc(p.pin)+' · Güç '+p.guc+' · Kondisyon %'+p.kond:''}</small></span></label>
     ${admin?`<div><button onclick="rate(${p.id},-1)">-</button><span class="val">${p.rating}</span><button onclick="rate(${p.id},1)">+</button> <button onclick="oyuncuSil(${p.id})" aria-label="Sil">✕</button></div>`:''}</div>`).join('');
   // Saha değişmediyse süren maç bozulmaz
-  const yeni=JSON.stringify([rol,format,[A,B,bench].map(t=>t.map(p=>[p.id,p.rating]))]);
+  const yeni=JSON.stringify([rol,format,[A,B,bench].map(t=>t.map(p=>[p.id,p.rating,p.guc]))]);
   if(yeni!==sahaImza){sahaImza=yeni;drawPitch();resetMatch()}
 }
 
@@ -329,7 +329,7 @@ function step(m){
       m.score[s]++;m.goals[shooter.name]=(m.goals[shooter.name]||0)+1;m.event='goal';
       const helpers=atk.filter(p=>p!==shooter);
       const as=helpers.length&&Math.random()<.6?weighted(helpers,p=>p.rating):null;
-      m.log.unshift({g:1,t:`${m.min}' ${s?'🔴':'🔵'} GOL! ${shooter.name}${as?` (asist: ${as.name})`:''}`});
+      m.log.unshift({g:1,t:`${m.min}' ${s?'⚫':'⚪'} GOL! ${shooter.name}${as?` (asist: ${as.name})`:''}`});
     }else if(r<chance+.3&&gk){
       m.saves[1-s]++;m.holder=gk;m.side=1-s;m.log.unshift({t:`${m.min}' 🧤 ${gk.name}, ${shooter.name}'in şutunu kurtardı`});
     }else m.log.unshift({t:`${m.min}' ${shooter.name} auta vurdu`});
@@ -377,11 +377,11 @@ function predict(){
   if(!ready())return;
   const r=[0,0,0];
   for(let i=0;i<1000;i++){const m=newMatch();while(m.min<LEN)step(m);r[m.score[0]>m.score[1]?0:m.score[0]<m.score[1]?2:1]++}
-  $('odds').textContent=`Mavi %${Math.round(r[0]/10)} · Beraberlik %${Math.round(r[1]/10)} · Kırmızı %${Math.round(r[2]/10)}`;
+  $('odds').textContent=`Beyaz %${Math.round(r[0]/10)} · Beraberlik %${Math.round(r[1]/10)} · Siyah %${Math.round(r[2]/10)}`;
 }
 function share(){
   const list=t=>t.map(p=>`- ${p.name} (${p.pos})`).join('\n')||'-';
-  const text=`⚽ *Halı Saha Kadrosu (${format}v${format})*\n📅 ${tarihYazi()||'Tarih belli değil'}\n\n🔵 *Mavi*\n${list(A)}\n\n🔴 *Kırmızı*\n${list(B)}\n\n🟡 *Yedekler*\n${list(bench)}`;
+  const text=`⚽ *Halı Saha Kadrosu (${format}v${format})*\n📅 ${tarihYazi()||'Tarih belli değil'}\n\n⚪ *Beyaz*\n${list(A)}\n\n⚫ *Siyah*\n${list(B)}\n\n🟡 *Yedekler*\n${list(bench)}`;
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
 }
 narrow.addEventListener('change',drawPitch);
@@ -583,7 +583,7 @@ function macMetni(){
   const g=durum.gun;
   if(g&&g.acik)return '🗳️ Maç günü oylamada'+(g.lider?'. Önde: '+gunYaz(g.lider)+' ('+g.sayilar[g.lider]+' oy)':'. Henüz oy yok.');
   const t=g&&g.lider||durum.tarih;
-  return t?'📅 Maç günü: '+gunYaz(t):'📅 Maç günü henüz belirlenmedi.';
+  return t?(g&&g.kilit?'🔒 ':'📅 ')+'Maç günü: '+gunYaz(t):'📅 Maç günü henüz belirlenmedi.';
 }
 const eskiTarihYazi=tarihYazi;
 tarihYazi=()=>durum&&durum.gun&&!durum.gun.acik&&durum.gun.lider?gunYaz(durum.gun.lider):eskiTarihYazi();
@@ -603,28 +603,29 @@ $('oyPanel').before(gunPanel);
 let gunImza='';
 function gunCiz(){
   const g=durum.gun,rol=durum.rol,yetkili=rol==='admin'||!!(durum.ek&&durum.ek.mod);
-  const imza=JSON.stringify([g,rol,yetkili,durum.tarih]);
+  const imza=JSON.stringify([g,rol,yetkili]);
   if(imza===gunImza)return;
   gunImza=imza;
   let ic='<b>📅 Maç günü oylaması</b>';
   if(g){
-    ic+=g.gunler.map(t=>`<label class="gun">${g.acik&&rol==='oyuncu'?`<input type="checkbox" data-gun="${t}" ${g.benim.includes(t)?'checked':''}>`:''}<span>${gunYaz(t)}${t===g.lider?' 🏆':''}</span><b>${g.sayilar[t]} oy</b></label>`).join('');
+    ic+=g.gunler.map(t=>`<div class="gun">${g.acik&&rol==='oyuncu'?`<input type="checkbox" data-gun="${t}" ${g.benim.includes(t)?'checked':''}>`:''}<span>${gunYaz(t)}${t===g.kilit?' 🔒':t===g.lider?' 🏆':''}</span><b>${g.sayilar[t]} oy</b>${yetkili&&t!==g.kilit?`<button onclick="kilitle('${t}')">Kilitle</button>`:''}</div>`).join('');
     if(g.acik&&rol==='oyuncu')ic+='<small>Uygun olduğun bütün günleri işaretle.</small><button class="primary" onclick="gunOyVer()">Oyumu kaydet</button>';
-    if(g.acik&&yetkili)ic+='<button onclick="gonder(\'gunKapat\')">Oylamayı bitir</button>';
-    if(!g.acik&&rol==='admin'&&g.lider)ic+='<button class="primary" onclick="resmiYap()">Kazananı resmi maç tarihi yap</button>';
-    if(yetkili)ic+='<button onclick="if(confirm(\'Bu oylama silinsin mi?\'))gonder(\'gunSil\')">Oylamayı sil</button>';
+    if(yetkili)ic+='<button onclick="if(confirm(\'Maç günü ve oylama silinsin mi?\'))gonder(\'gunSil\')">Oylamayı sil</button>';
   }else ic+='<small>Şu an gün oylaması yok.</small>';
+  if(yetkili)ic+='<small>Farklı bir saati doğrudan kilitle:</small><input type="datetime-local" id="ozelGun" aria-label="Kilitlenecek tarih"><button onclick="kilitle($(\'ozelGun\').value)">Bu saati kilitle</button>';
   if(yetkili&&!(g&&g.acik))ic+='<small>Yeni oylama için tarih ve saatleri gir:</small>'+'<input type="datetime-local" class="yeniGun" aria-label="Maç tarihi ve saati">'.repeat(4)+'<button class="primary" onclick="gunAc()">Oylamaya aç</button>';
   gunPanel.innerHTML=ic;
+}
+function kilitle(gun){
+  if(!gun)return alert('Önce tarih ve saat seç.');
+  if(confirm(gunYaz(gun)+' maç günü olarak kilitlensin mi?'))gonder('gunKilit',{gun});
 }
 function gunAc(){
   const gunler=[...document.querySelectorAll('.yeniGun')].map(i=>i.value).filter(Boolean);
   if(!gunler.length)return alert('En az bir tarih ve saat gir.');
-  gonder('gunAc',{gunler});
+  if(confirm('Yeni oylamada katılım listesi sıfırlanır. Devam edilsin mi?'))gonder('gunAc',{gunler});
 }
 function gunOyVer(){gonder('gunOy',{gunler:[...document.querySelectorAll('[data-gun]:checked')].map(i=>i.dataset.gun)})}
-function resmiYap(){if(confirm('Katılım işaretleri ve puan oylaması sıfırlanabilir. Devam edilsin mi?'))gonder('tarih',{tarih:durum.gun.lider})}
-
 const profil=document.createElement('div');profil.id='profil';
 $('benimKart').after(profil);
 let profilImza='',yeniFoto;
